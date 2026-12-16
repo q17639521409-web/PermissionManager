@@ -9,10 +9,10 @@ namespace PermissionManagerWebAPI.WebApi.Controllers;
 
 /// <summary>
 /// 认证接口。路由固定为 api/auth/*，与 VueUI 契约一致（不复用 BasicController 的模板）。
+/// login 允许匿名，其余 action 各自标注 [Authorize]，因此不继承 PermissionControllerBase。
 /// </summary>
-[ApiController]
 [Route("api/auth")]
-public class AuthController : ControllerBase
+public class AuthController : CurrentUserControllerBase
 {
     private readonly IAuthAppService _auth;
     private readonly ITokenService _token;
@@ -24,8 +24,6 @@ public class AuthController : ControllerBase
         _token = token;
         _cache = cache;
     }
-
-    private long CurrentUserId => long.Parse(User.FindFirst("uid")!.Value);
 
     /// <summary>登录：成功返回 data.token，失败 code=500。</summary>
     [HttpPost("login")]

@@ -1,7 +1,5 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PermissionManagerWebAPI.Application.Auth;
-using PermissionManagerWebAPI.Application.Common;
 using PermissionManagerWebAPI.Application.Permissions;
 using PermissionManagerWebAPI.Application.SystemManage;
 
@@ -10,26 +8,15 @@ namespace PermissionManagerWebAPI.WebApi.Controllers;
 /// <summary>
 /// 菜单管理。GET list 返回全量树（不做角色过滤）；写操作按 perms 独立鉴权。
 /// </summary>
-[ApiController]
 [Route("api/system/menu")]
-[Authorize]
-public class SystemMenuController : ControllerBase
+public class SystemMenuController : PermissionControllerBase
 {
     private readonly IMenuAppService _service;
-    private readonly IPermissionChecker _permChecker;
 
     public SystemMenuController(IMenuAppService service, IPermissionChecker permChecker)
+        : base(permChecker)
     {
         _service = service;
-        _permChecker = permChecker;
-    }
-
-    private long CurrentUserId => long.Parse(User.FindFirst("uid")!.Value);
-
-    private async Task<ApiResult> DenyIfNoPermAsync(string perm)
-    {
-        var perms = await _permChecker.GetPermsAsync(CurrentUserId);
-        return perms.Contains("*:*:*") || perms.Contains(perm) ? null : ApiResult.Forbidden();
     }
 
     [HttpGet("list")]

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- 框架包版本只改这一处 -->
-    <CoreFrameWebAPIVersion>1.1.0</CoreFrameWebAPIVersion>
+    <CoreFrameWebAPIVersion>1.2.0</CoreFrameWebAPIVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="CoreFrameWebAPI.Abstractions" Version="$(CoreFrameWebAPIVersion)" />

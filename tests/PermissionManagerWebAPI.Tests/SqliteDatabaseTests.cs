@@ -11,9 +11,11 @@ namespace PermissionManagerWebAPI.Tests;
 /// </summary>
 public class SqliteDatabaseTests
 {
-    private const string SqlDir = @"C:\Achong\M\Project\GitHub\PermissionManager\sql";
+    // SQLite 建库脚本与 PostgreSQL 脚本分目录存放；库文件固定在 sql 根目录。
+    private const string SqlDir = @"C:\Achong\M\Project\GitHub\PermissionManager\sql\sqlite";
 
-    private static string DbPath => Path.Combine(SqlDir, "permissionmanager.db");
+    private static string DbPath => Path.Combine(
+        Directory.GetParent(SqlDir)!.FullName, "permissionmanager.db");
 
     private static string ConnectionString => $"Data Source={DbPath}";
 

@@ -1,6 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PermissionManagerWebAPI.Application.Common;
 using PermissionManagerWebAPI.Application.Permissions;
 using PermissionManagerWebAPI.Application.SystemManage;
 
@@ -9,26 +7,15 @@ namespace PermissionManagerWebAPI.WebApi.Controllers;
 /// <summary>
 /// 角色管理。路由固定 api/system/role；写操作按 perms 独立鉴权。
 /// </summary>
-[ApiController]
 [Route("api/system/role")]
-[Authorize]
-public class SystemRoleController : ControllerBase
+public class SystemRoleController : PermissionControllerBase
 {
     private readonly IRoleAppService _service;
-    private readonly IPermissionChecker _permChecker;
 
     public SystemRoleController(IRoleAppService service, IPermissionChecker permChecker)
+        : base(permChecker)
     {
         _service = service;
-        _permChecker = permChecker;
-    }
-
-    private long CurrentUserId => long.Parse(User.FindFirst("uid")!.Value);
-
-    private async Task<ApiResult> DenyIfNoPermAsync(string perm)
-    {
-        var perms = await _permChecker.GetPermsAsync(CurrentUserId);
-        return perms.Contains("*:*:*") || perms.Contains(perm) ? null : ApiResult.Forbidden();
     }
 
     [HttpGet("list")]
