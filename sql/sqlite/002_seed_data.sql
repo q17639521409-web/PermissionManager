@@ -45,6 +45,18 @@ INSERT INTO sys_menu (id, parent_id, name, title, path, component, icon, sort, h
     (121, 12, 'SystemMenuAdd',    '新增菜单', '',             '',                   '',           1, 1, 'button', 'system:menu:add'),
     (122, 12, 'SystemMenuEdit',   '编辑菜单', '',             '',                   '',           2, 1, 'button', 'system:menu:edit'),
     (123, 12, 'SystemMenuDelete', '删除菜单', '',             '',                   '',           3, 1, 'button', 'system:menu:delete'),
+    -- SanTask 工具：目录 + 10 个菜单（无 button；对应 VueUI src/views/santask/*）
+    (2,   0,  'SanTask',             'SanTask 工具', '/santask',              'ParentView',                  'Tools',      2,  0, 'dir',  ''),
+    (20,  2,  'SanTaskJobs',         '任务中心',     '/santask/jobs',         'santask/jobs/index',          'List',       1,  0, 'menu', ''),
+    (21,  2,  'SanTaskLogPull',      '日志拉取',     '/santask/log-pull',     'santask/log-pull/index',      'Download',   2,  0, 'menu', ''),
+    (22,  2,  'SanTaskLogSearch',    '日志搜索',     '/santask/log-search',   'santask/log-search/index',    'Search',     3,  0, 'menu', ''),
+    (23,  2,  'SanTaskLogPipeline',  '一键流水线',   '/santask/log-pipeline', 'santask/log-pipeline/index',  'Operation',  4,  0, 'menu', ''),
+    (24,  2,  'SanTaskOracleProbe',  'Oracle 探测',  '/santask/oracle-probe', 'santask/oracle-probe/index',  'Aim',        5,  0, 'menu', ''),
+    (25,  2,  'SanTaskUrlCheck',     'URL 检测',     '/santask/url-check',    'santask/url-check/index',     'Link',       6,  0, 'menu', ''),
+    (26,  2,  'SanTaskLogSplit',     '日志提取 SQL', '/santask/log-split',    'santask/log-split/index',     'Document',   7,  0, 'menu', ''),
+    (27,  2,  'SanTaskSqliteImport', 'SQLite 导入',  '/santask/sqlite-import','santask/sqlite-import/index', 'Tickets',    8,  0, 'menu', ''),
+    (28,  2,  'SanTaskForward',      'HTTP 转发',    '/santask/forward',      'santask/forward/index',       'Promotion',  9,  0, 'menu', ''),
+    (29,  2,  'SanTaskTextTool',     '文本解码',     '/santask/text-tool',    'santask/text-tool/index',     'MagicStick', 10, 0, 'menu', ''),
     -- 超管通配按钮：契约推荐做法，仅授予 admin 角色，前端 v-hasPerm 全放行
     (999, 0,  'SuperAdminWildcard', '超管通配', '', '', '', 99, 1, 'button', '*:*:*')
 ON CONFLICT DO NOTHING;
@@ -68,6 +80,8 @@ INSERT INTO sys_role_menu (role_id, menu_id) VALUES
     (1, 1), (1, 10), (1, 101), (1, 102), (1, 103),
     (1, 11), (1, 111), (1, 112), (1, 113),
     (1, 12), (1, 121), (1, 122), (1, 123),
+    (1, 2), (1, 20), (1, 21), (1, 22), (1, 23), (1, 24),
+    (1, 25), (1, 26), (1, 27), (1, 28), (1, 29),
     (1, 999),
     (2, 1), (2, 10)
 ON CONFLICT DO NOTHING;
