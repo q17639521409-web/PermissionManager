@@ -1,4 +1,6 @@
+using CoreFrameWebAPI.Abstractions;
 using Microsoft.AspNetCore.Mvc;
+using PermissionManagerWebAPI.Application.Common;
 using PermissionManagerWebAPI.Application.Permissions;
 using PermissionManagerWebAPI.Application.SystemManage;
 
@@ -19,7 +21,7 @@ public class SystemRoleController : PermissionControllerBase
     }
 
     [HttpGet("list")]
-    public async Task<IActionResult> List(
+    public async Task<ActionResult<ResultModel<PagedResult<RoleDto>>>> List(
         [FromQuery] int page = 1, [FromQuery] int size = 10, [FromQuery] string keyword = null)
         => Ok(await _service.GetList(page, size, keyword));
 

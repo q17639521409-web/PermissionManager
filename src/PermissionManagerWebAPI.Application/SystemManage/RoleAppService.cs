@@ -7,7 +7,7 @@ namespace PermissionManagerWebAPI.Application.SystemManage;
 
 public interface IRoleAppService
 {
-    Task<ResultModel> GetList(int page, int size, string keyword);
+    Task<ResultModel<PagedResult<RoleDto>>> GetList(int page, int size, string keyword);
     Task<ResultModel> Create(RoleDto dto);
     Task<ResultModel> Update(RoleDto dto);
     Task<ResultModel> Delete(long id);
@@ -34,7 +34,7 @@ public class RoleAppService : IRoleAppService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<ResultModel> GetList(int page, int size, string keyword)
+    public async Task<ResultModel<PagedResult<RoleDto>>> GetList(int page, int size, string keyword)
     {
         try
         {
@@ -66,7 +66,7 @@ public class RoleAppService : IRoleAppService
         }
         catch (Exception ex)
         {
-            return ResultHelper.Fail(ex.Message);
+            return ResultHelper.Fail<PagedResult<RoleDto>>(ex.Message);
         }
     }
 

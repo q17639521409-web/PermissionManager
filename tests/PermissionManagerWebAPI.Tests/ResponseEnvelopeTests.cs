@@ -70,4 +70,52 @@ public class ResponseEnvelopeTests : IClassFixture<ResponseEnvelopeTests.Factory
         Assert.Equal("401", root.GetProperty("resultCode").GetString());
         Assert.Equal("登录已过期，请重新登录", root.GetProperty("resultMsg").GetString());
     }
+
+    private async Task<string> LoginAsAdminAsync()
+    {
+        var response = await _client.PostAsJsonAsync("/api/auth/login",
+            new { username = "admin", password = "123456" });
+        var root = await ReadJsonAsync(response);
+        return root.GetProperty("data").GetProperty("token").GetString();
+    }
+
+    private async Task<JsonElement> GetAuthorizedJsonAsync(string url, string token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await ReadJsonAsync(response);
+    }
+
+    [Fact]
+    public async Task Login_Then_UserInfo_And_Menus_ReturnTypedData()
+    {
+        var token = await LoginAsAdminAsync();
+
+        var userInfo = await GetAuthorizedJsonAsync("/api/auth/userinfo", token);
+        Assert.Equal("100000", userInfo.GetProperty("resultCode").GetString());
+        var infoData = userInfo.GetProperty("data");
+        Assert.Equal("admin", infoData.GetProperty("username").GetString());
+        Assert.Equal(JsonValueKind.Number, infoData.GetProperty("id").ValueKind);
+        Assert.Contains(infoData.GetProperty("roles").EnumerateArray(), r => r.GetString() == "admin");
+
+        var menus = await GetAuthorizedJsonAsync("/api/auth/menus", token);
+        Assert.Equal("100000", menus.GetProperty("resultCode").GetString());
+        Assert.Equal(JsonValueKind.Array, menus.GetProperty("data").ValueKind);
+        Assert.True(menus.GetProperty("data").GetArrayLength() > 0);
+    }
+
+    [Fact]
+    public async Task UserList_ReturnsPagedShape()
+    {
+        var token = await LoginAsAdminAsync();
+
+        var root = await GetAuthorizedJsonAsync("/api/system/user/list?page=1&size=10", token);
+        Assert.Equal("100000", root.GetProperty("resultCode").GetString());
+        var data = root.GetProperty("data");
+        Assert.Equal(JsonValueKind.Array, data.GetProperty("list").ValueKind);
+        Assert.Equal(JsonValueKind.Number, data.GetProperty("total").ValueKind);
+        Assert.True(data.GetProperty("total").GetInt32() >= 1);
+    }
 }

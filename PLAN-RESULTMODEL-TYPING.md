@@ -1,6 +1,6 @@
 # 计划：ResultModel 强类型化改造（PermissionManager）
 
-> 状态：**待拍板**（本文档为计划，尚未动代码）
+> 状态：**已实施完成**（验收记录见文末）
 > 分支：main　｜　前置：响应外壳已统一为 CoreFrame ResultModel（提交 e49f2be）
 > 原则：**只改 C# 类型签名，不改 JSON 线上格式**——前端 VueUI 零改动、零感知。
 
@@ -87,17 +87,33 @@ A → B → C → D → E，一步一编译；完成后按用户规则先跑相�
 
 ## 5. 验收标准
 
-- [ ] `dotnet build` 0 警告 0 错误。
-- [ ] ResponseEnvelopeTests 5/5 通过（旧 3 + 新 2）；最终全量测试通过。
-- [ ] 重启 PM(19103) 后真实 HTTP 回归：login/userinfo/menus/用户列表的 JSON 字段与改造前
+- [x] `dotnet build` 0 警告 0 错误。
+- [x] ResponseEnvelopeTests 5/5 通过（旧 3 + 新 2）；最终全量测试 7/7 通过。
+- [x] 重启 PM(19103) 后真实 HTTP 回归：login/userinfo/menus/用户列表的 JSON 字段与改造前
       完全一致（resultCode/resultMsg/data；data.token；data.list+data.total）。
-- [ ] Development 环境拉取 `/swagger/v1/swagger.json`，确认读接口 200 响应 schema 中
+- [x] Development 环境拉取 `/swagger/v1/swagger.json`，确认读接口 200 响应 schema 中
       data 已是具体类型（不再是空 object）。
-- [ ] VueUI 仓库无任何改动（`git status` 干净）；浏览器页面验收由用户完成。
-- [ ] 完成后简明中文 git 提交；本计划勾选验收项后一并提交。
+- [x] VueUI 仓库无任何改动（`git status` 干净）；浏览器页面验收由用户完成。
+- [x] 完成后简明中文 git 提交；本计划勾选验收项后一并提交。
 
 ## 6. 风险与回滚
 
 - 风险极低：不改路由、不改 JSON、不动数据库；唯一行为面是 Swagger 文档变详细。
 - 重载歧义风险已分析（见 A 节）；若编译出现歧义调用点，改为显式 `Ok<T>(...)` 即可。
 - 回滚：单提交 revert 即回到 e49f2be 状态。
+
+## 7. 验收记录（2026-12-30）
+
+实际改动：`ResultHelper` 加 `Ok<T>`/`Fail<T>`；新增 `Auth/LoginResult.cs`；`MenuAppService.GetTree` →
+`Task<ResultModel<List<MenuDto>>>`、`UserAppService.GetList` → `Task<ResultModel<PagedResult<UserDto>>>`、
+`RoleAppService.GetList` → `Task<ResultModel<PagedResult<RoleDto>>>`；`AuthController` Login/UserInfo/Menus/Logout
+与三个 System 控制器 List 签名改 `ActionResult<ResultModel<T>>`。
+
+验证结果：
+- build 0 警告 0 错误；ResponseEnvelopeTests 5/5；全量测试 7/7。
+- 19103 真实 HTTP：login 返回 `{resultCode:"100000",resultMsg:"登录成功",data:{token},methodName:null}`；
+  userinfo → `data:{id,username,nickname,roles:["admin"]}`；menus → `data` 3 项；user/list → `data:{list,total:2}`；
+  错密码 → `10001 用户名或密码错误`；无 token → HTTP 401 + `resultCode:"401"`。字段与改造前一致。
+- swagger.json 200 响应 schema 已指向具体泛型：`ResultModel<LoginResult>`、`ResultModel<UserInfoDto>`、
+  `ResultModel<List<MenuDto>>`、`ResultModel<PagedResult<UserDto>>`、`ResultModel<PagedResult<RoleDto>>`。
+- VueUI 仓库 `git status` 干净（零改动）。

@@ -7,7 +7,7 @@ namespace PermissionManagerWebAPI.Application.SystemManage;
 
 public interface IUserAppService
 {
-    Task<ResultModel> GetList(int page, int size, string keyword);
+    Task<ResultModel<PagedResult<UserDto>>> GetList(int page, int size, string keyword);
     Task<ResultModel> Create(UserDto dto);
     Task<ResultModel> Update(UserDto dto);
     Task<ResultModel> Delete(long id);
@@ -29,7 +29,7 @@ public class UserAppService : IUserAppService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<ResultModel> GetList(int page, int size, string keyword)
+    public async Task<ResultModel<PagedResult<UserDto>>> GetList(int page, int size, string keyword)
     {
         try
         {
@@ -65,7 +65,7 @@ public class UserAppService : IUserAppService
         }
         catch (Exception ex)
         {
-            return ResultHelper.Fail(ex.Message);
+            return ResultHelper.Fail<PagedResult<UserDto>>(ex.Message);
         }
     }
 

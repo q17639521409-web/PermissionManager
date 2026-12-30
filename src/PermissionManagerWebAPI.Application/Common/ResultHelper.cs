@@ -15,8 +15,16 @@ public static class ResultHelper
     public static ResultModel Ok(object data = null, string message = "操作成功")
         => new() { ResultCode = SuccessCode, ResultMsg = message, Data = data };
 
+    /// <summary>强类型成功（读接口用，Swagger 可推断 Data 结构；JSON 与非泛型版完全一致）。</summary>
+    public static ResultModel<T> Ok<T>(T data, string message = "操作成功")
+        => new() { ResultCode = SuccessCode, ResultMsg = message, Data = data };
+
     public static ResultModel Fail(string message)
         => new() { ResultCode = FailCode, ResultMsg = message, Data = null };
+
+    /// <summary>强类型失败（读接口 catch 分支用）。</summary>
+    public static ResultModel<T> Fail<T>(string message)
+        => new() { ResultCode = FailCode, ResultMsg = message, Data = default };
 
     public static ResultModel Forbidden(string message = "没有操作权限")
         => new() { ResultCode = FailCode, ResultMsg = message, Data = null };

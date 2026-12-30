@@ -9,7 +9,7 @@ namespace PermissionManagerWebAPI.Application.SystemManage;
 public interface IMenuAppService
 {
     /// <summary>全量菜单树（管理页用，不做角色过滤）。</summary>
-    Task<ResultModel> GetTree();
+    Task<ResultModel<List<MenuDto>>> GetTree();
 
     Task<ResultModel> Create(MenuDto dto);
     Task<ResultModel> Update(MenuDto dto);
@@ -31,16 +31,16 @@ public class MenuAppService : IMenuAppService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<ResultModel> GetTree()
+    public async Task<ResultModel<List<MenuDto>>> GetTree()
     {
         try
         {
             var all = await _menuDal.Query();
-            return ResultHelper.Ok(MenuTreeBuilder.Build(all));
+            return ResultHelper.Ok<List<MenuDto>>(MenuTreeBuilder.Build(all));
         }
         catch (Exception ex)
         {
-            return ResultHelper.Fail(ex.Message);
+            return ResultHelper.Fail<List<MenuDto>>(ex.Message);
         }
     }
 

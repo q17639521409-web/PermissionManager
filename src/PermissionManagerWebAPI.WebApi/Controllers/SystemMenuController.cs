@@ -1,3 +1,4 @@
+using CoreFrameWebAPI.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 using PermissionManagerWebAPI.Application.Auth;
 using PermissionManagerWebAPI.Application.Permissions;
@@ -20,7 +21,7 @@ public class SystemMenuController : PermissionControllerBase
     }
 
     [HttpGet("list")]
-    public async Task<IActionResult> List() => Ok(await _service.GetTree());
+    public async Task<ActionResult<ResultModel<List<MenuDto>>>> List() => Ok(await _service.GetTree());
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] MenuDto dto)
