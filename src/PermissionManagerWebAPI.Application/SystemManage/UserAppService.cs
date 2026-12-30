@@ -7,10 +7,10 @@ namespace PermissionManagerWebAPI.Application.SystemManage;
 
 public interface IUserAppService
 {
-    Task<ApiResult> GetList(int page, int size, string keyword);
-    Task<ApiResult> Create(UserDto dto);
-    Task<ApiResult> Update(UserDto dto);
-    Task<ApiResult> Delete(long id);
+    Task<ResultModel> GetList(int page, int size, string keyword);
+    Task<ResultModel> Create(UserDto dto);
+    Task<ResultModel> Update(UserDto dto);
+    Task<ResultModel> Delete(long id);
 }
 
 public class UserAppService : IUserAppService
@@ -29,7 +29,7 @@ public class UserAppService : IUserAppService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<ApiResult> GetList(int page, int size, string keyword)
+    public async Task<ResultModel> GetList(int page, int size, string keyword)
     {
         try
         {
@@ -61,19 +61,19 @@ public class UserAppService : IUserAppService
                 Password = null
             }).ToList();
 
-            return ApiResult.Ok(new PagedResult<UserDto> { List = list, Total = total.Value });
+            return ResultHelper.Ok(new PagedResult<UserDto> { List = list, Total = total.Value });
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 
-    public async Task<ApiResult> Create(UserDto dto)
+    public async Task<ResultModel> Create(UserDto dto)
     {
         if (dto == null || string.IsNullOrWhiteSpace(dto.Username))
         {
-            return ApiResult.Fail("用户名不能为空");
+            return ResultHelper.Fail("用户名不能为空");
         }
 
         try
@@ -81,7 +81,7 @@ public class UserAppService : IUserAppService
             var username = dto.Username.Trim();
             if ((await _userDal.Query(x => x.Username == username)).Count > 0)
             {
-                return ApiResult.Fail("用户名已存在");
+                return ResultHelper.Fail("用户名已存在");
             }
 
             var entity = new SysUser
@@ -112,7 +112,7 @@ public class UserAppService : IUserAppService
                 }
 
                 _unitOfWork.CommitTran();
-                return ApiResult.Ok(null, "新增成功");
+                return ResultHelper.Ok(null, "新增成功");
             }
             catch
             {
@@ -122,15 +122,15 @@ public class UserAppService : IUserAppService
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 
-    public async Task<ApiResult> Update(UserDto dto)
+    public async Task<ResultModel> Update(UserDto dto)
     {
         if (dto == null || dto.Id <= 0)
         {
-            return ApiResult.Fail("缺少用户id");
+            return ResultHelper.Fail("缺少用户id");
         }
 
         try
@@ -138,7 +138,7 @@ public class UserAppService : IUserAppService
             var entity = (await _userDal.Query(x => x.Id == dto.Id)).FirstOrDefault();
             if (entity == null)
             {
-                return ApiResult.Fail("用户不存在");
+                return ResultHelper.Fail("用户不存在");
             }
 
             // Partial 语义：只有传了的字段才覆盖
@@ -147,7 +147,7 @@ public class UserAppService : IUserAppService
                 var newName = dto.Username.Trim();
                 if ((await _userDal.Query(x => x.Username == newName && x.Id != dto.Id)).Count > 0)
                 {
-                    return ApiResult.Fail("用户名已存在");
+                    return ResultHelper.Fail("用户名已存在");
                 }
 
                 entity.Username = newName;
@@ -166,7 +166,7 @@ public class UserAppService : IUserAppService
                 if (!await _userDal.Update(entity))
                 {
                     _unitOfWork.RollbackTran();
-                    return ApiResult.Fail("更新失败");
+                    return ResultHelper.Fail("更新失败");
                 }
 
                 // 传了 RoleIds 才重建关联（前端全量提交）
@@ -184,7 +184,7 @@ public class UserAppService : IUserAppService
                 }
 
                 _unitOfWork.CommitTran();
-                return ApiResult.Ok(null, "修改成功");
+                return ResultHelper.Ok(null, "修改成功");
             }
             catch
             {
@@ -194,27 +194,27 @@ public class UserAppService : IUserAppService
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 
-    public async Task<ApiResult> Delete(long id)
+    public async Task<ResultModel> Delete(long id)
     {
         if (id == BuiltInAdminId)
         {
-            return ApiResult.Fail("不能删除内置管理员账号");
+            return ResultHelper.Fail("不能删除内置管理员账号");
         }
 
         try
         {
             // sys_user_role 由外键 ON DELETE CASCADE 清理
             return await _userDal.Delete(x => x.Id == id)
-                ? ApiResult.Ok(null, "删除成功")
-                : ApiResult.Fail("用户不存在");
+                ? ResultHelper.Ok(null, "删除成功")
+                : ResultHelper.Fail("用户不存在");
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 }

@@ -1,3 +1,4 @@
+using CoreFrameWebAPI.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PermissionManagerWebAPI.Application.Common;
@@ -29,12 +30,12 @@ public abstract class PermissionControllerBase : CurrentUserControllerBase
         _permissionChecker = permissionChecker;
     }
 
-    /// <summary>当前用户无该权限时返回 403 结果；放行返回 null。超管 *:*:* 全放行。</summary>
-    protected async Task<ApiResult> DenyIfNoPermAsync(string perm)
+    /// <summary>当前用户无该权限时返回 resultCode=10001「没有操作权限」；放行返回 null。超管 *:*:* 全放行。</summary>
+    protected async Task<ResultModel> DenyIfNoPermAsync(string perm)
     {
         var perms = await _permissionChecker.GetPermsAsync(CurrentUserId);
         return perms.Contains("*:*:*") || perms.Contains(perm)
             ? null
-            : ApiResult.Forbidden();
+            : ResultHelper.Forbidden();
     }
 }

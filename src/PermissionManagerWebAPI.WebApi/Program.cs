@@ -5,6 +5,7 @@ using CoreFrameWebAPI.AspNetCore;
 using CoreFrameWebAPI.Core;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using PermissionManagerWebAPI.Application.Auth;
+using PermissionManagerWebAPI.Application.Common;
 using PermissionManagerWebAPI.WebApi.Security;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,8 +35,8 @@ builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.Authenticatio
     {
         context.HandleResponse();
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-        context.Response.ContentType = "application/json; charset=utf-8";
-        await context.Response.WriteAsync("{\"code\":401,\"message\":\"登录已过期，请重新登录\",\"data\":null}");
+        // 401 响应体同样使用 ResultModel 外壳（resultCode=401）
+        await context.Response.WriteAsJsonAsync(ResultHelper.Unauthorized());
     };
     // 覆盖框架默认失败回调：它会对畸形 token 二次解析并抛异常，导致 500 而不是 401
     options.Events.OnAuthenticationFailed = context =>
@@ -64,3 +65,6 @@ app.UseMiddleware<TokenBlacklistMiddleware>();   // 必须在 UseAuthentication 
 app.UseAuthorization();
 app.MapControllers();
 app.Run();
+
+/// <summary>供集成测试 WebApplicationFactory&lt;Program&gt; 引用（顶层语句生成的 Program 默认是 internal）。</summary>
+public partial class Program;

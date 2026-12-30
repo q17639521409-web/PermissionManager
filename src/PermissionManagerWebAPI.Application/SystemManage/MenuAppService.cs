@@ -9,11 +9,11 @@ namespace PermissionManagerWebAPI.Application.SystemManage;
 public interface IMenuAppService
 {
     /// <summary>全量菜单树（管理页用，不做角色过滤）。</summary>
-    Task<ApiResult> GetTree();
+    Task<ResultModel> GetTree();
 
-    Task<ApiResult> Create(MenuDto dto);
-    Task<ApiResult> Update(MenuDto dto);
-    Task<ApiResult> Delete(long id);
+    Task<ResultModel> Create(MenuDto dto);
+    Task<ResultModel> Update(MenuDto dto);
+    Task<ResultModel> Delete(long id);
 }
 
 public class MenuAppService : IMenuAppService
@@ -31,20 +31,20 @@ public class MenuAppService : IMenuAppService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<ApiResult> GetTree()
+    public async Task<ResultModel> GetTree()
     {
         try
         {
             var all = await _menuDal.Query();
-            return ApiResult.Ok(MenuTreeBuilder.Build(all));
+            return ResultHelper.Ok(MenuTreeBuilder.Build(all));
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 
-    public async Task<ApiResult> Create(MenuDto dto)
+    public async Task<ResultModel> Create(MenuDto dto)
     {
         var error = await ValidateAsync(dto, null);
         if (error != null)
@@ -84,19 +84,19 @@ public class MenuAppService : IMenuAppService
             }
 
             await _menuDal.Db.Insertable(entity).ExecuteReturnBigIdentityAsync();
-            return ApiResult.Ok(null, "新增成功");
+            return ResultHelper.Ok(null, "新增成功");
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 
-    public async Task<ApiResult> Update(MenuDto dto)
+    public async Task<ResultModel> Update(MenuDto dto)
     {
         if (dto == null || dto.Id <= 0)
         {
-            return ApiResult.Fail("缺少菜单id");
+            return ResultHelper.Fail("缺少菜单id");
         }
 
         var error = await ValidateAsync(dto, dto.Id);
@@ -110,12 +110,12 @@ public class MenuAppService : IMenuAppService
             var entity = (await _menuDal.Query(x => x.Id == dto.Id)).FirstOrDefault();
             if (entity == null)
             {
-                return ApiResult.Fail("菜单不存在");
+                return ResultHelper.Fail("菜单不存在");
             }
 
             if (dto.Id == dto.ParentId)
             {
-                return ApiResult.Fail("父菜单不能是自己");
+                return ResultHelper.Fail("父菜单不能是自己");
             }
 
             // 菜单表单为全量提交：除 Perms 外按传入值覆盖
@@ -144,23 +144,23 @@ public class MenuAppService : IMenuAppService
             }
 
             return await _menuDal.Update(entity)
-                ? ApiResult.Ok(null, "修改成功")
-                : ApiResult.Fail("更新失败");
+                ? ResultHelper.Ok(null, "修改成功")
+                : ResultHelper.Fail("更新失败");
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 
-    public async Task<ApiResult> Delete(long id)
+    public async Task<ResultModel> Delete(long id)
     {
         try
         {
             var all = await _menuDal.Query();
             if (all.All(x => x.Id != id))
             {
-                return ApiResult.Fail("菜单不存在");
+                return ResultHelper.Fail("菜单不存在");
             }
 
             // 递归收集所有子孙 id，避免留下孤儿节点
@@ -184,7 +184,7 @@ public class MenuAppService : IMenuAppService
                 await _roleMenuDal.Delete(x => ids.Contains(x.MenuId));
                 await _menuDal.Delete(x => ids.Contains(x.Id));
                 _unitOfWork.CommitTran();
-                return ApiResult.Ok(null, "删除成功");
+                return ResultHelper.Ok(null, "删除成功");
             }
             catch
             {
@@ -194,31 +194,31 @@ public class MenuAppService : IMenuAppService
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 
     /// <summary>新增/修改共用的字段校验；selfId 为当前编辑的菜单 id（新增传 null）。</summary>
-    private async Task<ApiResult> ValidateAsync(MenuDto dto, long? selfId)
+    private async Task<ResultModel> ValidateAsync(MenuDto dto, long? selfId)
     {
         if (dto == null)
         {
-            return ApiResult.Fail("请求体不能为空");
+            return ResultHelper.Fail("请求体不能为空");
         }
 
         if (string.IsNullOrWhiteSpace(dto.Name))
         {
-            return ApiResult.Fail("菜单名称不能为空");
+            return ResultHelper.Fail("菜单名称不能为空");
         }
 
         if (string.IsNullOrWhiteSpace(dto.Title))
         {
-            return ApiResult.Fail("菜单标题不能为空");
+            return ResultHelper.Fail("菜单标题不能为空");
         }
 
         if (!ValidTypes.Contains(dto.Type))
         {
-            return ApiResult.Fail("菜单类型只能是 dir / menu / button");
+            return ResultHelper.Fail("菜单类型只能是 dir / menu / button");
         }
 
         var name = dto.Name.Trim();
@@ -227,7 +227,7 @@ public class MenuAppService : IMenuAppService
             : await _menuDal.Query(x => x.Name == name);
         if (duplicated.Count > 0)
         {
-            return ApiResult.Fail("菜单名称已存在");
+            return ResultHelper.Fail("菜单名称已存在");
         }
 
         if (dto.ParentId != 0)
@@ -235,18 +235,18 @@ public class MenuAppService : IMenuAppService
             var parent = (await _menuDal.Query(x => x.Id == dto.ParentId)).FirstOrDefault();
             if (parent == null)
             {
-                return ApiResult.Fail("父菜单不存在");
+                return ResultHelper.Fail("父菜单不存在");
             }
 
             if (parent.Type == "button")
             {
-                return ApiResult.Fail("按钮节点下不能再挂子节点");
+                return ResultHelper.Fail("按钮节点下不能再挂子节点");
             }
         }
 
         if (dto.Type == "button" && string.IsNullOrWhiteSpace(dto.Perms))
         {
-            return ApiResult.Fail("按钮节点必须填写权限标识");
+            return ResultHelper.Fail("按钮节点必须填写权限标识");
         }
 
         return null;

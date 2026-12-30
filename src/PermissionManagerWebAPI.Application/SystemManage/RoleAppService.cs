@@ -7,10 +7,10 @@ namespace PermissionManagerWebAPI.Application.SystemManage;
 
 public interface IRoleAppService
 {
-    Task<ApiResult> GetList(int page, int size, string keyword);
-    Task<ApiResult> Create(RoleDto dto);
-    Task<ApiResult> Update(RoleDto dto);
-    Task<ApiResult> Delete(long id);
+    Task<ResultModel> GetList(int page, int size, string keyword);
+    Task<ResultModel> Create(RoleDto dto);
+    Task<ResultModel> Update(RoleDto dto);
+    Task<ResultModel> Delete(long id);
 }
 
 public class RoleAppService : IRoleAppService
@@ -34,7 +34,7 @@ public class RoleAppService : IRoleAppService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<ApiResult> GetList(int page, int size, string keyword)
+    public async Task<ResultModel> GetList(int page, int size, string keyword)
     {
         try
         {
@@ -62,24 +62,24 @@ public class RoleAppService : IRoleAppService
                 MenuIds = relations.Where(r => r.RoleId == x.Id).Select(r => r.MenuId).ToList()
             }).ToList();
 
-            return ApiResult.Ok(new PagedResult<RoleDto> { List = list, Total = total.Value });
+            return ResultHelper.Ok(new PagedResult<RoleDto> { List = list, Total = total.Value });
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 
-    public async Task<ApiResult> Create(RoleDto dto)
+    public async Task<ResultModel> Create(RoleDto dto)
     {
         if (dto == null || string.IsNullOrWhiteSpace(dto.Name))
         {
-            return ApiResult.Fail("角色名称不能为空");
+            return ResultHelper.Fail("角色名称不能为空");
         }
 
         if (string.IsNullOrWhiteSpace(dto.Code))
         {
-            return ApiResult.Fail("角色编码不能为空");
+            return ResultHelper.Fail("角色编码不能为空");
         }
 
         try
@@ -87,7 +87,7 @@ public class RoleAppService : IRoleAppService
             var code = dto.Code.Trim();
             if ((await _roleDal.Query(x => x.Code == code)).Count > 0)
             {
-                return ApiResult.Fail("角色编码已存在");
+                return ResultHelper.Fail("角色编码已存在");
             }
 
             var entity = new SysRole
@@ -113,7 +113,7 @@ public class RoleAppService : IRoleAppService
                 }
 
                 _unitOfWork.CommitTran();
-                return ApiResult.Ok(null, "新增成功");
+                return ResultHelper.Ok(null, "新增成功");
             }
             catch
             {
@@ -123,15 +123,15 @@ public class RoleAppService : IRoleAppService
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 
-    public async Task<ApiResult> Update(RoleDto dto)
+    public async Task<ResultModel> Update(RoleDto dto)
     {
         if (dto == null || dto.Id <= 0)
         {
-            return ApiResult.Fail("缺少角色id");
+            return ResultHelper.Fail("缺少角色id");
         }
 
         try
@@ -139,7 +139,7 @@ public class RoleAppService : IRoleAppService
             var entity = (await _roleDal.Query(x => x.Id == dto.Id)).FirstOrDefault();
             if (entity == null)
             {
-                return ApiResult.Fail("角色不存在");
+                return ResultHelper.Fail("角色不存在");
             }
 
             if (!string.IsNullOrWhiteSpace(dto.Name)) entity.Name = dto.Name.Trim();
@@ -149,7 +149,7 @@ public class RoleAppService : IRoleAppService
                 var code = dto.Code.Trim();
                 if ((await _roleDal.Query(x => x.Code == code && x.Id != dto.Id)).Count > 0)
                 {
-                    return ApiResult.Fail("角色编码已存在");
+                    return ResultHelper.Fail("角色编码已存在");
                 }
 
                 entity.Code = code;
@@ -164,7 +164,7 @@ public class RoleAppService : IRoleAppService
                 if (!await _roleDal.Update(entity))
                 {
                     _unitOfWork.RollbackTran();
-                    return ApiResult.Fail("更新失败");
+                    return ResultHelper.Fail("更新失败");
                 }
 
                 // 传了 MenuIds 才重建授权（前端全量提交）
@@ -182,7 +182,7 @@ public class RoleAppService : IRoleAppService
                 }
 
                 _unitOfWork.CommitTran();
-                return ApiResult.Ok(null, "修改成功");
+                return ResultHelper.Ok(null, "修改成功");
             }
             catch
             {
@@ -192,15 +192,15 @@ public class RoleAppService : IRoleAppService
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 
-    public async Task<ApiResult> Delete(long id)
+    public async Task<ResultModel> Delete(long id)
     {
         if (id == BuiltInAdminRoleId)
         {
-            return ApiResult.Fail("不能删除内置管理员角色");
+            return ResultHelper.Fail("不能删除内置管理员角色");
         }
 
         try
@@ -208,17 +208,17 @@ public class RoleAppService : IRoleAppService
             // 被用户引用的角色不允许直接删除，避免用户失去全部权限
             if ((await _userRoleDal.Query(x => x.RoleId == id)).Count > 0)
             {
-                return ApiResult.Fail("该角色已分配给用户，请先解除关联");
+                return ResultHelper.Fail("该角色已分配给用户，请先解除关联");
             }
 
             // sys_role_menu 由外键 ON DELETE CASCADE 清理
             return await _roleDal.Delete(x => x.Id == id)
-                ? ApiResult.Ok(null, "删除成功")
-                : ApiResult.Fail("角色不存在");
+                ? ResultHelper.Ok(null, "删除成功")
+                : ResultHelper.Fail("角色不存在");
         }
         catch (Exception ex)
         {
-            return ApiResult.Fail(ex.Message);
+            return ResultHelper.Fail(ex.Message);
         }
     }
 }

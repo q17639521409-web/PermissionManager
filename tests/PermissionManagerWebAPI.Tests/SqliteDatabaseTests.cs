@@ -50,9 +50,9 @@ public class SqliteDatabaseTests
         Assert.Equal(5, Count("select count(*) from sqlite_master where type='table' and name like 'sys_%'"));
         Assert.Equal(2, Count("select count(*) from sys_user"));
         Assert.Equal(2, Count("select count(*) from sys_role"));
-        Assert.Equal(14, Count("select count(*) from sys_menu"));
+        Assert.Equal(25, Count("select count(*) from sys_menu")); // 14 基础 + 11 SanTask（目录 + 10 菜单）
         Assert.Equal(2, Count("select count(*) from sys_user_role"));
-        Assert.Equal(16, Count("select count(*) from sys_role_menu"));
+        Assert.Equal(27, Count("select count(*) from sys_role_menu")); // 16 基础 + 11 admin 授予 SanTask
         Assert.Equal(1, Count("pragma foreign_keys")); // 外键开关必须为 ON
     }
 }

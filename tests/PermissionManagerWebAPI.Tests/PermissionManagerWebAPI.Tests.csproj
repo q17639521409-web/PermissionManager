@@ -9,12 +9,14 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PermissionManagerWebAPI.Application\PermissionManagerWebAPI.Application.csproj" />
+    <ProjectReference Include="..\..\src\PermissionManagerWebAPI.WebApi\PermissionManagerWebAPI.WebApi.csproj" />
   </ItemGroup>
 
 </Project>

@@ -25,33 +25,38 @@ public class AuthController : CurrentUserControllerBase
         _cache = cache;
     }
 
-    /// <summary>登录：成功返回 data.token，失败 code=500。</summary>
+    /// <summary>登录：成功 resultCode=100000 且 data.token 有值；账号/密码错误返回 resultCode=10001。</summary>
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         if (string.IsNullOrWhiteSpace(request?.Username) || string.IsNullOrWhiteSpace(request?.Password))
         {
-            return Ok(ApiResult.Fail("用户名和密码不能为空"));
+            return Ok(ResultHelper.Fail("用户名和密码不能为空"));
         }
 
         var loginUser = await _auth.ValidateLoginAsync(request.Username.Trim(), request.Password);
         if (loginUser == null)
         {
-            return Ok(ApiResult.Fail("用户名或密码错误"));
+            return Ok(ResultHelper.Fail("用户名或密码错误"));
         }
 
         var token = _token.Issue(loginUser.User.Id, loginUser.User.Username, loginUser.RoleCodes);
-        return Ok(ApiResult.Ok(new { token }, "登录成功"));
+        return Ok(ResultHelper.Ok(new { token }, "登录成功"));
     }
 
-    /// <summary>当前用户信息（不含 perms）。</summary>
+    /// <summary>当前用户信息（不含 perms）。用户不存在时按未登录处理：HTTP 401 + resultCode=401。</summary>
     [HttpGet("userinfo")]
     [Authorize]
     public async Task<IActionResult> UserInfo()
     {
         var info = await _auth.GetUserInfoAsync(CurrentUserId);
-        return Ok(info == null ? ApiResult.Unauthorized() : ApiResult.Ok(info));
+        if (info == null)
+        {
+            return Unauthorized(ResultHelper.Unauthorized());
+        }
+
+        return Ok(ResultHelper.Ok(info));
     }
 
     /// <summary>当前用户按角色过滤后的菜单树，前端据此生成侧边栏、动态路由与按钮权限。</summary>
@@ -60,7 +65,7 @@ public class AuthController : CurrentUserControllerBase
     public async Task<IActionResult> Menus()
     {
         var menus = await _auth.GetMenusAsync(CurrentUserId);
-        return Ok(ApiResult.Ok(menus));
+        return Ok(ResultHelper.Ok(menus));
     }
 
     /// <summary>登出：把当前 jti 加入黑名单，剩余有效期内该 token 一律 401。</summary>
@@ -78,6 +83,6 @@ public class AuthController : CurrentUserControllerBase
                 remaining > TimeSpan.Zero ? remaining : TimeSpan.FromSeconds(1));
         }
 
-        return Ok(ApiResult.Ok(null, "退出成功"));
+        return Ok(ResultHelper.Ok(null, "退出成功"));
     }
 }
